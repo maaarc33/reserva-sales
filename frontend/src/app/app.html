@@ -1,0 +1,69 @@
+<h1>Reserva de sales</h1>
+
+@if (session(); as s) {
+  <p>
+    Sessió iniciada com a <strong>{{ s.name }}</strong>
+    <button (click)="logout()">Tancar sessió</button>
+  </p>
+} @else {
+  <div class="auth">
+    <h2>{{ registering() ? 'Crear compte' : 'Iniciar sessió' }}</h2>
+    @if (registering()) {
+      <input [(ngModel)]="name" placeholder="Nom" />
+    }
+    <input [(ngModel)]="email" type="email" placeholder="Correu electrònic" />
+    <input [(ngModel)]="password" type="password" placeholder="Contrasenya (mínim 6 caràcters)" />
+    <button (click)="submitAuth()">{{ registering() ? 'Crear compte' : 'Entrar' }}</button>
+    <button (click)="toggleMode()">{{ registering() ? 'Ja tinc compte' : 'No tinc compte' }}</button>
+  </div>
+  <p>Inicia sessió per poder reservar.</p>
+}
+
+@if (message()) {
+  <p class="msg">{{ message() }}</p>
+}
+
+<h2>1. Tria una sala</h2>
+<div class="row">
+  @for (room of rooms(); track room._id) {
+    <button [class.active]="selectedRoom()?._id === room._id" (click)="selectRoom(room)">
+      {{ room.name }} ({{ room.capacity }} persones)
+    </button>
+  }
+</div>
+
+<h2>2. Tria un dia de febrer de 2027</h2>
+<div class="calendar">
+  @for (d of weekDays; track d) {
+    <div class="head">{{ d }}</div>
+  }
+  @for (day of days; track day) {
+    <button [class.active]="selectedDay() === day" (click)="selectDay(day)">{{ day }}</button>
+  }
+</div>
+
+@if (selectedRoom() && selectedDay()) {
+  <h2>3. Franges del {{ selectedDay() }} de febrer a {{ selectedRoom()?.name }}</h2>
+  <table>
+    @for (h of hours; track h) {
+      <tr>
+        <td>{{ h }}:00 - {{ h + 1 }}:00</td>
+        @if (reservationAt(h); as r) {
+          <td class="busy">Ocupada ({{ r.user }})</td>
+          <td>
+            @if (isMine(r)) {
+              <button (click)="cancel(r)">Cancel·lar</button>
+            }
+          </td>
+        } @else {
+          <td class="free">Lliure</td>
+          <td>
+            @if (session()) {
+              <button (click)="reserve(h)">Reservar</button>
+            }
+          </td>
+        }
+      </tr>
+    }
+  </table>
+}
