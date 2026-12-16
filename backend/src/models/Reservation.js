@@ -13,4 +13,10 @@ const reservationSchema = new mongoose.Schema({
 // L'índex únic fa que MongoDB rebutgi qualsevol solapament, encara que dues peticions arribin alhora
 reservationSchema.index({ room: 1, date: 1, slots: 1 }, { unique: true });
 
+// Un usuari no pot tenir dues reserves a la mateixa hora, encara que siguin en sales diferents
+reservationSchema.index(
+  { userId: 1, date: 1, slots: 1 },
+  { unique: true, partialFilterExpression: { userId: { $exists: true } } }
+);
+
 module.exports = mongoose.model('Reservation', reservationSchema);

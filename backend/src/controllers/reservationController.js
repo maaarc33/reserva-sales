@@ -52,7 +52,10 @@ async function createReservation(req, res) {
     });
     res.status(201).json(reservation);
   } catch (err) {
-    if (err.code === 11000) {
+        if (err.code === 11000) {
+      if (err.keyPattern?.userId) {
+        return res.status(409).json({ error: 'Ja tens una reserva en aquesta franja en una altra sala' });
+      }
       return res.status(409).json({ error: 'Aquesta franja ja està reservada' });
     }
     throw err;
