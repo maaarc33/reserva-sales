@@ -10,3 +10,4 @@ td { border: 1px solid #ccc; padding: 6px 12px; }
 .msg { font-weight: bold; color: #1565c0; }
 input { padding: 6px; margin-left: 6px; }
 .auth { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.mine { background: #e3f2fd; }

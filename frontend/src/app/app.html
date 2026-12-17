@@ -49,12 +49,13 @@
       <tr>
         <td>{{ h }}:00 - {{ h + 1 }}:00</td>
         @if (reservationAt(h); as r) {
-          <td class="busy">Ocupada ({{ r.user }})</td>
-          <td>
-            @if (isMine(r)) {
-              <button (click)="cancel(r)">Cancel·lar</button>
-            }
-          </td>
+          @if (isMine(r)) {
+            <td class="mine">La teva reserva</td>
+            <td><button (click)="cancel(r)">Cancel·lar</button></td>
+          } @else {
+            <td class="busy">Ocupada</td>
+            <td></td>
+          }
         } @else {
           <td class="free">Lliure</td>
           <td>

@@ -12,11 +12,11 @@ interface Room {
 interface Reservation {
   _id: string;
   room: string;
-  user: string;
-  userId?: string;
   date: string;
   startHour: number;
   endHour: number;
+  mine: boolean;   // la reserva és de l'usuari amb sessió iniciada
+  user?: string;   // només present a les reserves pròpies
 }
 
 interface Session {
@@ -110,6 +110,7 @@ export class App {
           localStorage.setItem(SESSION_KEY, JSON.stringify(session));
           this.session.set(session);
           this.message.set('');
+          this.loadReservations(); // per saber quines reserves són meves
         },
         error: (err: HttpErrorResponse) =>
           this.message.set(err.error?.error ?? "No s'ha pogut iniciar sessió")
@@ -120,11 +121,11 @@ export class App {
     localStorage.removeItem(SESSION_KEY);
     this.session.set(null);
     this.message.set('');
+    this.loadReservations();
   }
 
   isMine(reservation: Reservation): boolean {
-    const s = this.session();
-    return !!s && reservation.userId === s.id;
+    return reservation.mine;
   }
 
   // ---------- Sales i calendari ----------
@@ -154,8 +155,10 @@ export class App {
       this.reservations.set([]);
       return;
     }
+    // Si hi ha sessió s'envia el token, perquè el servidor pugui marcar les reserves pròpies
+    const headers = this.session() ? this.authHeaders() : {};
     this.http
-      .get<Reservation[]>(`${API}/rooms/${room._id}/reservations`, { params: { date } })
+      .get<Reservation[]>(`${API}/rooms/${room._id}/reservations`, { params: { date }, headers })
       .subscribe(data => this.reservations.set(data));
   }
 
@@ -189,7 +192,7 @@ export class App {
           this.message.set('Reserva creada');
           this.loadReservations();
         },
-                error: (err: HttpErrorResponse) => this.handleError(err, "No s'ha pogut reservar")
+        error: (err: HttpErrorResponse) => this.handleError(err, "No s'ha pogut reservar")
       });
   }
 

@@ -38,7 +38,7 @@ async function createReservation(req, res) {
     return res.status(409).json({ error: 'Aquesta franja ja està reservada' });
   }
 
-  // 4. Guardar. Si dues peticions arriben alhora, l'índex únic de MongoDB rebutja la segona
+  // 4. Guardar. Si dues peticions arriben alhora, els índexs únics de MongoDB rebutgen la segona
   const slots = Array.from({ length: endHour - startHour }, (_, i) => startHour + i);
   try {
     const reservation = await Reservation.create({
@@ -52,7 +52,8 @@ async function createReservation(req, res) {
     });
     res.status(201).json(reservation);
   } catch (err) {
-        if (err.code === 11000) {
+    if (err.code === 11000) {
+      // keyPattern indica quin índex únic ha fallat
       if (err.keyPattern?.userId) {
         return res.status(409).json({ error: 'Ja tens una reserva en aquesta franja en una altra sala' });
       }
@@ -62,14 +63,27 @@ async function createReservation(req, res) {
   }
 }
 
-// Veure les reserves d'una sala en un dia (públic)
+// Veure les reserves d'una sala en un dia.
+// Minimització de dades: només es mostra el nom de l'usuari a les seves pròpies reserves.
 async function listByRoom(req, res) {
   const { date } = req.query;
   if (!mongoose.isValidObjectId(req.params.id)) {
     return res.status(400).json({ error: 'Sala no vàlida' });
   }
   const reservations = await Reservation.find({ room: req.params.id, date });
-  res.json(reservations);
+  const me = req.user?.id;
+  res.json(reservations.map(r => {
+    const mine = !!me && String(r.userId) === me;
+    return {
+      _id: r._id,
+      room: r.room,
+      date: r.date,
+      startHour: r.startHour,
+      endHour: r.endHour,
+      mine,
+      ...(mine ? { user: r.user } : {})
+    };
+  }));
 }
 
 // Cancel·lar una reserva (només el propietari)
